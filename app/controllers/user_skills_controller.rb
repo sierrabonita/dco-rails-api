@@ -20,11 +20,18 @@ class UserSkillsController < ApplicationController
   end
 
   def create
-    ActiveRecord::Base.transaction do
-      @skill = find_or_create_skill!
-      @user_skill = create_or_update_user_skill!(@skill)
-    end
+    # Skillの存在チェック(なければ ActiveRecord::RecordNotFound)
+    @skill = Skill.find(user_skill_params[:skill_id])
 
+    # 新規作成を試みる(エラーの場合は ActiveRecord::RecordInvalid)
+    @user_skill = @user.user_skills.build(
+      skill: @skill,
+      rating: user_skill_params[:rating],
+      description: user_skill_params[:description]
+    )
+
+    # 新規作成(エラーの場合は ActiveRecord::RecordInvalid)
+    @user_skill.save!
     render json: UserSkillResource.new(@user_skill).serialize, status: :created
   end
 
@@ -51,25 +58,10 @@ class UserSkillsController < ApplicationController
 
   # フロントエンドの既存のペイロード構造を壊さないように require(:skill) のままにしています
   def user_skill_params
-    params.require(:skill).permit(:name, :layer, :rating, :description)
+    params.require(:skill).permit(:skill_id, :rating, :description)
   end
 
   def authorize_user!
     render(json: { error: '権限がありません' }, status: :forbidden) unless @current_user == @user
-  end
-
-  def find_or_create_skill!
-    Skill.find_or_initialize_by(name: user_skill_params[:name]).tap do |skill|
-      skill.layer = user_skill_params[:layer] if skill.new_record?
-      skill.save!
-    end
-  end
-
-  def create_or_update_user_skill!(skill)
-    @user.user_skills.find_or_initialize_by(skill: skill).tap do |user_skill|
-      user_skill.rating = user_skill_params[:rating]
-      user_skill.description = user_skill_params[:description]
-      user_skill.save!
-    end
   end
 end
