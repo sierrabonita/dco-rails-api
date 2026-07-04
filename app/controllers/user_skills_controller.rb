@@ -40,7 +40,6 @@ class UserSkillsController < ApplicationController
     render(json: UserSkillResource.new(@user_skill).serialize)
   end
 
-  # DELETE /users/:user_id/skills/:id
   def destroy
     @user_skill.destroy!
   end
