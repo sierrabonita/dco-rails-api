@@ -36,7 +36,7 @@ class UserSkillsController < ApplicationController
   end
 
   def update
-    @user_skill.update!(rating: user_skill_params[:rating], description: user_skill_params[:description])
+    @user_skill.update!(update_user_skill_params)
     render(json: UserSkillResource.new(@user_skill).serialize)
   end
 
@@ -51,13 +51,17 @@ class UserSkillsController < ApplicationController
   end
 
   def set_user_skill
-    # ネストしたリソースを扱うため、skill_idではなくuser_skillsテーブルのidで検索する
+    # エラーの場合は ActiveRecord::RecordNotFound
     @user_skill = @user.user_skills.find(params[:id])
   end
 
   # フロントエンドの既存のペイロード構造を壊さないように require(:skill) のままにしています
   def user_skill_params
     params.require(:skill).permit(:skill_id, :rating, :description)
+  end
+
+  def update_user_skill_params
+    params.require(:skill).permit(:rating, :description)
   end
 
   def authorize_user!
